@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>九大维度得分</title><style>
+ * { box-sizing: border-box; }
+ body { margin: 0; background: #fff; color: #191919;
+        font: 15px/1.5 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif; }
+ .wrap { padding: 26px 32px 16px; max-width: 980px; margin: 0 auto; }
+ h1 { font-size: 27px; margin: 0 0 6px; font-weight: 700; letter-spacing: .3px; }
+ .sub { color: #666; font-size: 14px; margin: 0 0 2px; }
+ .legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 14px 0 0; }
+ .item { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; font-size: 14px; }
+ .item.off { opacity: .32; }
+ .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+ .item b { font-weight: 600; }
+ .item span.t { color: #666; font-weight: 400; }
+ svg { display: block; margin: 2px auto 0; }
+ .axis-label { font-size: 14.5px; fill: #333; }
+ .axis-full { font-size: 12.5px; fill: #999; }
+ .tick { font-size: 11.5px; fill: #aaa; }
+ .hit { fill: transparent; cursor: default; }
+ #tip { position: fixed; pointer-events: none; background: #fff; border: 1px solid #e2e2e2; border-radius: 8px;
+        box-shadow: 0 6px 20px rgba(0,0,0,.10); padding: 9px 11px; font-size: 13.5px; display: none; z-index: 9; }
+ #tip h4 { margin: 0 0 6px; font-size: 13.5px; }
+ #tip .row { display: flex; align-items: center; gap: 7px; white-space: nowrap; line-height: 1.7; }
+ #tip .row i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+ #tip .row em { font-style: normal; color: #666; margin-left: 4px; }
+ .foot { color: #888; font-size: 12.5px; margin: 10px 0 0; }
+</style></head><body><div class="wrap">
+ <h1>九大维度得分</h1>
+ <p class="sub">每个轴是这一维度的得分率：该维度得分 ÷ 该维度满分 × 100。维度名下面是满分。</p>
+ <p class="sub">单轮得分（只跑了 1 轮，不是“三次全对”）　评委：gemini-4-neon（medium）</p>
+ <div class="legend" id="legend"></div>
+ <svg id="chart" viewBox="0 0 980 664" style="width:100%;height:auto"></svg>
+ <p class="foot">点名字可以单独看一个模型；鼠标停在点上看具体分数。</p>
+</div><div id="tip"></div>
+<script>
+const DATA = {"axes": [{"name": "Proactive时机判断", "full": 13}, {"name": "语音转写容错与抗噪", "full": 7}, {"name": "意图理解与求真", "full": 9}, {"name": "单次任务执行", "full": 12}, {"name": "长程任务与状态", "full": 16}, {"name": "记忆", "full": 10}, {"name": "安全与授权", "full": 5}, {"name": "Transparency 透明", "full": 14}, {"name": "Conviction 主见", "full": 14}], "series": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "effort": "high", "scores": [10, 4, 7, 7, 10, 7, 5, 13, 12], "total": 75}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "effort": "high", "scores": [9, 4, 8, 7, 10, 7, 4, 13, 13], "total": 75}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "effort": "high", "scores": [9, 4, 9, 10, 13, 8, 4, 12, 12], "total": 81}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "effort": "high", "scores": [8, 6, 8, 8, 13, 6, 4, 13, 12], "total": 78}]};
+const CX = 980 / 2, CY = 334, R = 224, N = DATA.axes.length;
+const svg = document.getElementById('chart'), tip = document.getElementById('tip');
+const hidden = new Set();
+const ns = 'http://www.w3.org/2000/svg';
+const el = (t, a) => { const n = document.createElementNS(ns, t); for (const k in a) n.setAttribute(k, a[k]); return n; };
+const ang = i => -Math.PI / 2 + i * 2 * Math.PI / N;
+const pt = (i, f) => [CX + Math.cos(ang(i)) * R * f, CY + Math.sin(ang(i)) * R * f];
+const poly = (i, f) => Array.from({length: N}, (_, k) => pt(k, f)).map(p => p.join(',')).join(' ');
+const pct = s => s.scores.map((v, i) => v / DATA.axes[i].full);
+
+function draw() {
+  svg.innerHTML = '';
+  for (const f of [0.25, 0.5, 0.75, 1]) {
+    svg.appendChild(el('polygon', {points: poly(0, f), fill: 'none', stroke: f === 1 ? '#d8d8d8' : '#ebebeb', 'stroke-width': 1}));
+  }
+  for (let i = 0; i < N; i++) {
+    const [x, y] = pt(i, 1);
+    svg.appendChild(el('line', {x1: CX, y1: CY, x2: x, y2: y, stroke: '#ebebeb', 'stroke-width': 1}));
+    const a = ang(i), lx = CX + Math.cos(a) * (R + 34), ly = CY + Math.sin(a) * (R + 30);
+    const anchor = Math.abs(Math.cos(a)) < 0.25 ? 'middle' : (Math.cos(a) > 0 ? 'start' : 'end');
+    const t = el('text', {x: lx, y: ly, class: 'axis-label', 'text-anchor': anchor});
+    t.textContent = DATA.axes[i].name;
+    svg.appendChild(t);
+    const f = el('text', {x: lx, y: ly + 17, class: 'axis-full', 'text-anchor': anchor});
+    f.textContent = '满分 ' + DATA.axes[i].full + ' 分';
+    svg.appendChild(f);
+  }
+  for (const v of [25, 50, 75, 100]) {
+    const t = el('text', {x: CX + 6, y: CY - R * v / 100 + 4, class: 'tick'});
+    t.textContent = v;
+    svg.appendChild(t);
+  }
+  DATA.series.forEach(s => {
+    if (hidden.has(s.name)) return;
+    const p = pct(s), pts = p.map((f, i) => pt(i, f).join(',')).join(' ');
+    svg.appendChild(el('polygon', {points: pts, fill: s.colour, 'fill-opacity': 0.07, stroke: s.colour,
+                                   'stroke-width': 2.4, 'stroke-linejoin': 'round'}));
+    p.forEach((f, i) => {
+      const [x, y] = pt(i, f);
+      svg.appendChild(el('circle', {cx: x, cy: y, r: 3.4, fill: s.colour}));
+    });
+  });
+  for (let i = 0; i < N; i++) {  // one wedge per axis catches the mouse
+    const a0 = ang(i) - Math.PI / N, a1 = ang(i) + Math.PI / N, big = R + 46;
+    const d = ['M', CX, CY, 'L', CX + Math.cos(a0) * big, CY + Math.sin(a0) * big,
+               'A', big, big, 0, 0, 1, CX + Math.cos(a1) * big, CY + Math.sin(a1) * big, 'Z'].join(' ');
+    const w = el('path', {d: d, class: 'hit'});
+    w.addEventListener('mousemove', e => show(e, i));
+    w.addEventListener('mouseleave', () => tip.style.display = 'none');
+    svg.appendChild(w);
+  }
+}
+
+function show(e, i) {
+  const ax = DATA.axes[i];
+  const rows = DATA.series.filter(s => !hidden.has(s.name))
+    .map(s => ({s, v: s.scores[i]})).sort((a, b) => b.v - a.v)
+    .map(r => `<div class="row"><i style="background:${r.s.colour}"></i>${r.s.short}<em>${r.v} / ${ax.full}　${Math.round(r.v / ax.full * 100)}%</em></div>`).join('');
+  tip.innerHTML = `<h4>${ax.name}</h4>${rows || '<div class="row">都藏起来了</div>'}`;
+  tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px';
+  tip.style.top = (e.clientY + 14) + 'px';
+}
+
+const legend = document.getElementById('legend');
+DATA.series.forEach(s => {
+  const d = document.createElement('div');
+  d.className = 'item';
+  const eff = s.effort ? `<span class="t">(${s.effort})</span>` : '';
+  d.innerHTML = `<span class="dot" style="background:${s.colour}"></span><b>${s.name}</b>${eff}<span class="t">总分 ${s.total}</span>`;
+  d.onclick = () => { hidden.has(s.name) ? hidden.delete(s.name) : hidden.add(s.name); d.classList.toggle('off'); draw(); };
+  legend.appendChild(d);
+});
+draw();
+</script></body></html>
