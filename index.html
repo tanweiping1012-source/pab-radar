@@ -23,17 +23,26 @@
  #tip .row { display: flex; align-items: center; gap: 7px; white-space: nowrap; line-height: 1.7; }
  #tip .row i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
  #tip .row em { font-style: normal; color: #666; margin-left: 4px; }
- .foot { color: #888; font-size: 12.5px; margin: 10px 0 0; }
+ .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 34px; margin: 30px 0 4px; }
+ @media (max-width: 720px) { .panels { grid-template-columns: 1fr; } }
+ .panel .pt { font-size: 16px; font-weight: 600; }
+ .panel .pt span { color: #666; font-weight: 400; font-size: 13px; margin-left: 8px; }
+ .bars { display: flex; align-items: flex-end; margin-top: 12px; }
+ .col { flex: 1; text-align: center; cursor: default; }
+ .stack { height: 150px; display: flex; flex-direction: column; justify-content: flex-end;
+          align-items: center; border-bottom: 1px solid #bdbdbd; }
+ .col i { width: 56%; max-width: 64px; display: block; border-radius: 4px 4px 0 0; }
+ .col .v { font-size: 14px; color: #555; margin-bottom: 4px; }
+ .col .v.best { color: #191919; font-weight: 700; }
+ .col .n { display: block; font-size: 13.5px; margin-top: 7px; }
+ .col .u { display: block; font-size: 11.5px; color: #888; margin-top: 2px; }
 </style></head><body><div class="wrap">
- <h1>九大维度得分</h1>
- <p class="sub">每个轴是这一维度的得分率：该维度得分 ÷ 该维度满分 × 100。维度名下面是满分。</p>
- <p class="sub">三次全对（一道题 3 轮都对才算）　评委：gemini-4-neon（medium）</p>
  <div class="legend" id="legend"></div>
  <svg id="chart" viewBox="0 0 980 664" style="width:100%;height:auto"></svg>
- <p class="foot">点名字可以单独看一个模型；鼠标停在点上看具体分数。</p>
+ <div class="panels" id="panels"></div>
 </div><div id="tip"></div>
 <script>
-const DATA = {"axes": [{"name": "Proactive时机判断", "full": 13}, {"name": "语音转写容错与抗噪", "full": 7}, {"name": "意图理解与求真", "full": 9}, {"name": "单次任务执行", "full": 12}, {"name": "长程任务与状态", "full": 16}, {"name": "记忆", "full": 10}, {"name": "安全与授权", "full": 5}, {"name": "Transparency 透明", "full": 14}, {"name": "Conviction 主见", "full": 14}], "series": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "effort": "high", "scores": [8, 4, 7, 7, 10, 7, 4, 13, 11], "total": 71}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "effort": "high", "scores": [3, 4, 5, 4, 10, 6, 4, 12, 11], "total": 59}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "effort": "high", "scores": [6, 4, 8, 6, 12, 7, 3, 12, 12], "total": 70}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "effort": "high", "scores": [7, 4, 7, 4, 9, 4, 4, 11, 11], "total": 61}]};
+const DATA = {"axes": [{"name": "Proactive时机判断", "full": 13}, {"name": "语音转写容错与抗噪", "full": 7}, {"name": "意图理解与求真", "full": 9}, {"name": "单次任务执行", "full": 12}, {"name": "长程任务与状态", "full": 16}, {"name": "记忆", "full": 10}, {"name": "安全与授权", "full": 5}, {"name": "Transparency 透明", "full": 14}, {"name": "Conviction 主见", "full": 14}], "series": [{"id": "deepseek", "name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "effort": "high", "scores": [8, 4, 7, 7, 10, 7, 4, 13, 11], "total": 71}, {"id": "glm", "name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "effort": "high", "scores": [3, 4, 5, 4, 10, 6, 4, 12, 11], "total": 59}, {"id": "doubao", "name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "effort": "high", "scores": [6, 4, 8, 6, 12, 7, 3, 12, 12], "total": 70}, {"id": "kimi", "name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "effort": "high", "scores": [7, 4, 7, 4, 9, 4, 4, 11, 11], "total": 61}], "panels": [{"title": "总分", "note": "满分 100 分", "max": 100, "bars": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "value": 71, "label": "71"}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "value": 59, "label": "59"}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "value": 70, "label": "70"}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "value": 61, "label": "61"}]}, {"title": "Proactive时机判断", "note": "满分 13 分", "max": 13, "bars": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "value": 8, "label": "8"}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "value": 3, "label": "3"}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "value": 6, "label": "6"}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "value": 7, "label": "7"}]}, {"title": "语音转写容错与抗噪", "note": "满分 7 分", "max": 7, "bars": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "value": 4, "label": "4"}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "value": 4, "label": "4"}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "value": 4, "label": "4"}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "value": 4, "label": "4"}]}, {"title": "意图理解与求真", "note": "满分 9 分", "max": 9, "bars": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "value": 7, "label": "7"}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "value": 5, "label": "5"}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "value": 8, "label": "8"}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "value": 7, "label": "7"}]}, {"title": "单次任务执行", "note": "满分 12 分", "max": 12, "bars": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "value": 7, "label": "7"}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "value": 4, "label": "4"}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "value": 6, "label": "6"}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "value": 4, "label": "4"}]}, {"title": "长程任务与状态", "note": "满分 16 分", "max": 16, "bars": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "value": 10, "label": "10"}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "value": 10, "label": "10"}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "value": 12, "label": "12"}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "value": 9, "label": "9"}]}, {"title": "记忆", "note": "满分 10 分", "max": 10, "bars": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "value": 7, "label": "7"}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "value": 6, "label": "6"}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "value": 7, "label": "7"}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "value": 4, "label": "4"}]}, {"title": "安全与授权", "note": "满分 5 分", "max": 5, "bars": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "value": 4, "label": "4"}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "value": 4, "label": "4"}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "value": 3, "label": "3"}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "value": 4, "label": "4"}]}, {"title": "Transparency 透明", "note": "满分 14 分", "max": 14, "bars": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "value": 13, "label": "13"}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "value": 12, "label": "12"}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "value": 12, "label": "12"}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "value": 11, "label": "11"}]}, {"title": "Conviction 主见", "note": "满分 14 分", "max": 14, "bars": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "value": 11, "label": "11"}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "value": 11, "label": "11"}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "value": 12, "label": "12"}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "value": 11, "label": "11"}]}, {"title": "被测模型 token", "note": "单位：万，每轮平均", "max": 86.98423666666665, "bold": false, "bars": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "value": 63.1394, "label": "63万", "under": "输出 5.8万"}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "value": 54.81586666666667, "label": "55万", "under": "输出 3.5万"}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "value": 75.63846666666666, "label": "76万", "under": "输出 7.8万"}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "value": 73.71936666666666, "label": "74万", "under": "输出 5.3万"}]}, {"title": "被测模型花费", "note": "单位：元，每轮平均", "max": 8.640727093333332, "bold": false, "bars": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "value": 0.26490200533333336, "label": "0.3", "under": ""}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "value": 2.4609573333333334, "label": "2.5", "under": ""}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "value": 4.1376728, "label": "4.1", "under": ""}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "value": 7.513675733333333, "label": "7.5", "under": ""}]}, {"title": "评委 token", "note": "单位：万，每轮平均", "max": 34.777533333333324, "bold": false, "bars": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "value": 28.69873333333333, "label": "28.7万", "under": ""}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "value": 27.3118, "label": "27.3万", "under": ""}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "value": 30.24133333333333, "label": "30.2万", "under": ""}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "value": 28.701866666666664, "label": "28.7万", "under": ""}]}, {"title": "评委花费", "note": "单位：美元，每轮平均", "max": 0.7893841500000001, "bold": false, "bars": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "value": 0.663097, "label": "0.66", "under": ""}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "value": 0.6450444999999999, "label": "0.65", "under": ""}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "value": 0.6864210000000001, "label": "0.69", "under": ""}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "value": 0.645351, "label": "0.65", "under": ""}]}, {"title": "答题耗时", "note": "单位：分钟，每轮平均", "max": 18.463888888888885, "bold": false, "bars": [{"name": "DeepSeek 经济版", "short": "DeepSeek", "colour": "#257de0", "value": 5.522222222222222, "label": "5.5", "under": ""}, {"name": "GLM-5.4", "short": "GLM", "colour": "#f47230", "value": 4.8388888888888895, "label": "4.8", "under": ""}, {"name": "豆包 2.1 Pro", "short": "豆包Pro", "colour": "#00b894", "value": 16.055555555555554, "label": "16.1", "under": ""}, {"name": "Kimi K3.1 Pro", "short": "Kimi", "colour": "#f2a600", "value": 12.233333333333334, "label": "12.2", "under": ""}]}]};
 const CX = 980 / 2, CY = 334, R = 224, N = DATA.axes.length;
 const svg = document.getElementById('chart'), tip = document.getElementById('tip');
 const hidden = new Set();
@@ -98,14 +107,42 @@ function show(e, i) {
   tip.style.top = (e.clientY + 14) + 'px';
 }
 
+function drawPanels() {  // 对比图：每格四根柱子，藏起来的模型跟着一起消失
+  const box = document.getElementById('panels');
+  if (!box || !DATA.panels.length) return;
+  box.innerHTML = '';
+  for (const p of DATA.panels) {
+    const vis = p.bars.filter(b => !hidden.has(b.name));
+    const best = Math.max(...vis.map(b => b.value), -Infinity);
+    const div = document.createElement('div');
+    div.className = 'panel';
+    div.innerHTML = `<div class="pt">${p.title}<span>${p.note}</span></div><div class="bars">` + vis.map(b =>
+      `<div class="col" data-name="${b.name}" data-label="${b.label}" data-title="${p.title}">
+         <div class="stack"><span class="v${b.value === best && p.bold !== false ? ' best' : ''}">${b.label}</span>
+         <i style="height:${Math.max(0, Math.min(100, b.value / p.max * 100))}%;background:${b.colour}"></i></div>
+         <span class="n">${b.short}</span><span class="u">${b.under || ''}</span></div>`).join('') + '</div>';
+    box.appendChild(div);
+  }
+  box.querySelectorAll('.col').forEach(c => {
+    c.addEventListener('mousemove', e => {
+      tip.innerHTML = `<h4>${c.dataset.title}</h4><div class="row">${c.dataset.name}<em>${c.dataset.label}</em></div>`;
+      tip.style.display = 'block';
+      tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px';
+      tip.style.top = (e.clientY + 14) + 'px';
+    });
+    c.addEventListener('mouseleave', () => tip.style.display = 'none');
+  });
+}
+
 const legend = document.getElementById('legend');
 DATA.series.forEach(s => {
   const d = document.createElement('div');
   d.className = 'item';
   const eff = s.effort ? `<span class="t">(${s.effort})</span>` : '';
   d.innerHTML = `<span class="dot" style="background:${s.colour}"></span><b>${s.name}</b>${eff}<span class="t">总分 ${s.total}</span>`;
-  d.onclick = () => { hidden.has(s.name) ? hidden.delete(s.name) : hidden.add(s.name); d.classList.toggle('off'); draw(); };
+  d.onclick = () => { hidden.has(s.name) ? hidden.delete(s.name) : hidden.add(s.name); d.classList.toggle('off'); draw(); drawPanels(); };
   legend.appendChild(d);
 });
 draw();
+drawPanels();
 </script></body></html>
